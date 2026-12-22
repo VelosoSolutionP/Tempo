@@ -1,0 +1,19 @@
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background-color: #030306;
+  color: #f8fafc;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.MuiCard-root {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.03) 0%, rgba(3, 3, 6, 0.95) 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  box-shadow: inset 0 1px 0 0 rgba(56, 189, 248, 0.25), 0 10px 30px -10px rgba(0, 0, 0, 0.8) !important;
+  backdrop-filter: blur(12px);
+}

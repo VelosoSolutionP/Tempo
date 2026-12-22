@@ -1,0 +1,84 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: aegis_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: aegiscloud
+      POSTGRES_USER: aegis
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-Aegis@2026!}
+    ports:
+      - "5435:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U aegis -d aegiscloud"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - aegis_net
+
+  redis:
+    image: redis:7-alpine
+    container_name: aegis_redis
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+    ports:
+      - "6385:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    networks:
+      - aegis_net
+
+  api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: aegis_api
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__DefaultConnection: "Host=postgres;Port=5432;Database=aegiscloud;Username=aegis;Password=${POSTGRES_PASSWORD:-Aegis@2026!}"
+      ConnectionStrings__Redis: "redis:6379"
+      Jwt__Key: ${JWT_KEY:-AegisCloudSuperSecretKeyForJwtTokenGeneration2026!}
+      Jwt__Issuer: "AegisCloud.Api"
+      Jwt__Audience: "AegisCloud.Clients"
+    ports:
+      - "8085:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - aegis_net
+
+  web:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: aegis_web
+    restart: unless-stopped
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:8085/api/v1
+      INTERNAL_API_URL: http://api:8080/api/v1
+    ports:
+      - "3005:3000"
+    depends_on:
+      - api
+    networks:
+      - aegis_net
+
+volumes:
+  postgres_data:
+  redis_data:
+
+networks:
+  aegis_net:
+    driver: bridge
